@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>汽笛が鳴る海のアニメーション</title>
+<meta name="claude:search" content="海のアニメーション動画に、汽笛を鳴らすボタンと大砲をうつボタンが付いたページ。汽笛ボタンでボーッと音が鳴り、大砲ボタンでは海賊船から砲弾が飛んで水しぶきが上がる。島、海賊船、2匹のサメ、釣りをする人、泳ぐ人たちがいる海が昼から夜へ変わっていく。子ども向けのおもちゃのような音の出るボタン。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@500;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#0e3d66,#08223b);--ink:#f4f8ff;--accent:#e8443a;--sub:light-dark(#bfe3ff,#9cc6ea)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "M PLUS Rounded 1c",system-ui,sans-serif;overflow-x:clip}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+main{max-width:1000px;margin:0 auto;padding:20px 16px 32px}
+h1{font-size:clamp(24px,4vw,36px);line-height:1.1;font-weight:800;margin:0 0 14px}
+.stage{position:relative;border-radius:18px;overflow:hidden;background:#000;aspect-ratio:4/3;box-shadow:0 10px 30px #0006}
+video{display:block;width:100%;height:100%;object-fit:cover}
+#fx{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.bubble{position:absolute;left:0;top:0;pointer-events:none;font-weight:800;font-size:clamp(18px,3.4vw,34px);color:#fff;
+ background:#e8443a;padding:.15em .6em;border-radius:1em;white-space:nowrap;transform:translate(-50%,-120%) scale(0);
+ transition:transform .18s ease-out;box-shadow:0 4px 0 #0003}
+.bubble.on{transform:translate(-50%,-120%) scale(1)}
+.bubble::after{content:"";position:absolute;left:50%;bottom:-10px;margin-left:-8px;border:8px solid transparent;border-top-color:#e8443a;border-bottom:0}
+.controls{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin-top:20px;max-width:620px}
+.hint{grid-column:1/-1}
+#horn,#fire{display:flex;align-items:center;justify-content:center;gap:12px;touch-action:manipulation;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent;font:inherit;font-size:22px;font-weight:800;color:#fff;background:var(--accent);
+ border:0;border-radius:999px;padding:14px 30px 14px 18px;min-height:64px;cursor:pointer;box-shadow:0 6px 0 #9e231c;
+ touch-action:none;user-select:none;-webkit-user-select:none}
+#horn:active,#horn.down{transform:translateY(5px);box-shadow:0 1px 0 #9e231c}
+#fire{background:#2c2a30;box-shadow:0 6px 0 #0d0c0f;color:#ffd84d}
+#fire:active,#fire.down{transform:translateY(5px);box-shadow:0 1px 0 #0d0c0f}
+#horn:focus-visible,#fire:focus-visible{outline:4px solid #ffd84d;outline-offset:4px}
+#horn svg,#fire svg{width:44px;height:44px;flex:none}
+.hint{color:var(--sub);margin:0;font-size:15px}
+.pc{display:inline}
+@media (pointer:coarse){.pc{display:none}}
+@media (max-width:600px){
+ main{padding:12px 0 calc(24px + env(safe-area-inset-bottom))}
+ h1{padding:0 16px;margin-bottom:10px}
+ .stage{border-radius:0;box-shadow:none}
+ .controls{padding:0 12px;gap:10px;margin-top:14px}
+ #horn,#fire{flex-direction:column;gap:4px;font-size:17px;padding:10px 8px 12px;min-height:88px;border-radius:22px}
+ #horn svg,#fire svg{width:38px;height:38px}
+ .hint{font-size:14px;padding:0 4px}
+}
+</style>
+<main>
+  <h1>海のアニメーション</h1>
+  <div class="stage" id="stage">
+    <video id="v" src="sea_day_to_night.mp4" autoplay muted loop playsinline></video>
+    <canvas id="fx"></canvas>
+    <div class="bubble" id="bubble">ボーーッ♪</div>
+  </div>
+  <div class="controls">
+    <button id="horn" type="button" aria-label="汽笛をならす">
+      <svg viewBox="0 0 48 48" aria-hidden="true">
+        <path d="M6 30h36l-5 9H11z" fill="#fff"/>
+        <rect x="16" y="20" width="16" height="10" rx="2" fill="#fff"/>
+        <rect x="20" y="12" width="6" height="8" fill="#ffd84d"/>
+        <circle cx="13" cy="8" r="3" fill="#fff" opacity=".8"/><circle cx="18" cy="5" r="2.2" fill="#fff" opacity=".6"/>
+      </svg>
+      汽笛をならす
+    </button>
+    <button id="fire" type="button" aria-label="大砲をうつ">
+      <svg viewBox="0 0 48 48" aria-hidden="true">
+        <rect x="8" y="17" width="30" height="12" rx="6" transform="rotate(-15 23 23)" fill="#ffd84d"/>
+        <circle cx="17" cy="33" r="8" fill="#a8763e"/><circle cx="17" cy="33" r="3" fill="#2c2a30"/>
+        <circle cx="42" cy="12" r="4" fill="#ff8a3d"/>
+      </svg>
+      大砲をうつ
+    </button>
+    <p class="hint">汽笛は押しているあいだ鳴りつづけます<span class="pc">（スペースキーでも鳴ります）</span>。大砲は何回でも続けてうてます。</p>
+  </div>
+</main>
+<script>
+{
+const v = document.getElementById('v'), btn = document.getElementById('horn');
+const bubble = document.getElementById('bubble'), stage = document.getElementById('stage');
+let ctx = null, voice = null, startAt = 0;
+
+// ship horn: two low notes, slightly detuned saws through a low-pass filter
+try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e) {}
+btn.addEventListener('contextmenu', e => e.preventDefault());
+function hornOn() {
+  try {
+    ctx = ctx || new (window.AudioContext || window.webkitAudioContext)();
+    if (ctx.state === 'suspended') ctx.resume();
+  } catch (e) { return; }
+  if (voice) return;
+  const t = ctx.currentTime, out = ctx.createGain();
+  out.gain.setValueAtTime(0, t);
+  out.gain.linearRampToValueAtTime(0.5, t + 0.18);
+  const lp = ctx.createBiquadFilter();
+  lp.type = 'lowpass'; lp.frequency.setValueAtTime(300, t); lp.frequency.linearRampToValueAtTime(900, t + 0.25); lp.Q.value = 4;
+  const lfo = ctx.createOscillator(), lfoG = ctx.createGain();
+  lfo.frequency.value = 5; lfoG.gain.value = 1.2; lfo.connect(lfoG);
+  const oscs = [];
+  for (const f of [110, 110.6, 138.6, 139.2]) {
+    const o = ctx.createOscillator(); o.type = 'sawtooth';
+    o.frequency.setValueAtTime(f * 0.94, t); o.frequency.linearRampToValueAtTime(f, t + 0.15);
+    lfoG.connect(o.frequency); o.connect(lp); o.start(t); oscs.push(o);
+  }
+  lfo.start(t);
+  lp.connect(out); out.connect(ctx.destination);
+  voice = { out, oscs, lfo }; startAt = t;
+  btn.classList.add('down'); showBubble(true);
+}
+function hornOff() {
+  if (!voice || !ctx) return;
+  const v0 = voice; voice = null;
+  const t = Math.max(ctx.currentTime, startAt + 0.9);   // always at least a short "ボーッ"
+  v0.out.gain.setValueAtTime(0.5, t);
+  v0.out.gain.linearRampToValueAtTime(0, t + 0.6);
+  v0.oscs.forEach(o => o.stop(t + 0.65)); v0.lfo.stop(t + 0.65);
+  btn.classList.remove('down');
+  setTimeout(() => showBubble(false), (t - ctx.currentTime + 0.4) * 1000);
+}
+
+// ---- cannon ----
+const fx = document.getElementById('fx'), g = fx.getContext('2d'), fireBtn = document.getElementById('fire');
+const shots = [];
+let port = 0;
+function boatAt(t) {
+  const p = (t % 12) / 12, W = 1440;
+  return { x: W + 60 - (W + 300 + 300) * p, y: 40 + 6 * Math.sin(2 * Math.PI * 6 * p) };
+}
+function noise(sec) {
+  const b = ctx.createBuffer(1, ctx.sampleRate * sec, ctx.sampleRate), d = b.getChannelData(0);
+  for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+  const s = ctx.createBufferSource(); s.buffer = b; return s;
+}
+function boom() {
+  const t = ctx.currentTime;
+  const n = noise(1.2), lp = ctx.createBiquadFilter(), ng = ctx.createGain();
+  lp.type = 'lowpass'; lp.frequency.setValueAtTime(1800, t); lp.frequency.exponentialRampToValueAtTime(200, t + 0.8);
+  ng.gain.setValueAtTime(1.0, t); ng.gain.exponentialRampToValueAtTime(0.001, t + 1.1);
+  n.connect(lp); lp.connect(ng); ng.connect(ctx.destination); n.start(t);
+  const o = ctx.createOscillator(), og = ctx.createGain();
+  o.frequency.setValueAtTime(90, t); o.frequency.exponentialRampToValueAtTime(30, t + 0.5);
+  og.gain.setValueAtTime(0.9, t); og.gain.exponentialRampToValueAtTime(0.001, t + 0.6);
+  o.connect(og); og.connect(ctx.destination); o.start(t); o.stop(t + 0.7);
+}
+function splashSound() {
+  const t = ctx.currentTime, n = noise(0.6), bp = ctx.createBiquadFilter(), ng = ctx.createGain();
+  bp.type = 'bandpass'; bp.frequency.value = 1200; bp.Q.value = 0.8;
+  ng.gain.setValueAtTime(0.0, t); ng.gain.linearRampToValueAtTime(0.5, t + 0.03); ng.gain.exponentialRampToValueAtTime(0.001, t + 0.55);
+  n.connect(bp); bp.connect(ng); ng.connect(ctx.destination); n.start(t);
+}
+function fire() {
+  try {
+    ctx = ctx || new (window.AudioContext || window.webkitAudioContext)();
+    if (ctx.state === 'suspended') ctx.resume();
+    boom();
+  } catch (e) {}
+  const b = boatAt(v.currentTime), px = [95, 150, 205][port++ % 3];
+  let x = b.x + px, y = b.y + 219;
+  x = Math.min(Math.max(x, 60), 1380);
+  shots.push({ x, y, t0: performance.now(), splashed: false, land: 380 + Math.random() * 220, drop: 150 + Math.random() * 110 });
+  fireBtn.classList.add('down'); setTimeout(() => fireBtn.classList.remove('down'), 120);
+}
+function drawFx() {
+  const cw = fx.clientWidth, ch = fx.clientHeight, dpr = window.devicePixelRatio || 1;
+  if (fx.width !== Math.round(cw * dpr)) { fx.width = Math.round(cw * dpr); fx.height = Math.round(ch * dpr); }
+  g.setTransform(dpr * cw / 1440, 0, 0, dpr * ch / 1080, 0, 0);
+  g.clearRect(0, 0, 1440, 1080);
+  const now = performance.now();
+  for (let k = shots.length - 1; k >= 0; k--) {
+    const s = shots[k], t = (now - s.t0) / 1000;
+    if (t > 2.2) { shots.splice(k, 1); continue; }
+    // flash
+    if (t < 0.14) {
+      g.fillStyle = 'rgba(255,200,60,' + (1 - t / 0.14) + ')';
+      g.beginPath(); g.arc(s.x - 14, s.y, 26 + 60 * t, 0, 7); g.fill();
+    }
+    // smoke
+    for (let i = 0; i < 6; i++) {
+      const a = Math.max(0, 0.75 - t * 0.5);
+      if (a <= 0) break;
+      g.fillStyle = 'rgba(235,235,240,' + a + ')';
+      g.beginPath(); g.arc(s.x - 20 - i * 12 - t * 30, s.y - t * 60 - i * 6 + (i % 2) * 10, 12 + t * 26 + i * 2, 0, 7); g.fill();
+    }
+    // ball flying left in an arc
+    const fly = 0.9;
+    if (t < fly) {
+      const u = t / fly;
+      const bx = s.x - s.land * u, by = s.y + s.drop * u - 170 * Math.sin(Math.PI * u);
+      g.fillStyle = '#1d1b20'; g.beginPath(); g.arc(bx, by, 11, 0, 7); g.fill();
+      g.fillStyle = 'rgba(255,255,255,.6)'; g.beginPath(); g.arc(bx - 3, by - 3, 3, 0, 7); g.fill();
+    } else {
+      if (!s.splashed) { s.splashed = true; try { splashSound(); } catch (e) {} }
+      const u = (t - fly) / 1.3, sx = s.x - s.land, sy = s.y + s.drop, a = Math.max(0, 1 - u);
+      g.strokeStyle = 'rgba(255,255,255,' + a + ')'; g.lineWidth = 5;
+      g.beginPath(); g.ellipse(sx, sy + 8, 20 + 90 * u, 7 + 30 * u, 0, 0, 7); g.stroke();
+      g.fillStyle = 'rgba(255,255,255,' + a + ')';
+      for (let i = 0; i < 9; i++) {
+        const ang = -Math.PI / 2 + (i - 4) * 0.28, sp = 220 + (i % 3) * 60;
+        const dx = Math.cos(ang) * sp * u, dy = Math.sin(ang) * sp * u + 420 * u * u;
+        g.beginPath(); g.arc(sx + dx, sy + dy, 7 - (i % 3), 0, 7); g.fill();
+      }
+    }
+  }
+  requestAnimationFrame(drawFx);
+}
+requestAnimationFrame(drawFx);
+fireBtn.addEventListener('click', fire);
+
+// the bubble follows the boat's mast in the video (boat crosses every 12 s)
+let showing = false;
+function showBubble(on) { showing = on; bubble.classList.toggle('on', on); }
+function place() {
+  const p = (v.currentTime % 12) / 12, W = 1440, H = 1080;
+  const bx = W + 60 - (W + 300 + 300) * p, by = 40 + 6 * Math.sin(2 * Math.PI * 6 * p);
+  let x = bx + 155, y = by + 25;
+  const r = stage.clientWidth / W;
+  x = Math.min(Math.max(x, 80), W - 80);
+  const bw = bubble.offsetWidth / 2 + 6, bh = bubble.offsetHeight * 1.25 + 8;
+  bubble.style.left = Math.min(Math.max(x * r, bw), stage.clientWidth - bw) + 'px';
+  bubble.style.top = Math.max(y * r, bh) + 'px';
+  requestAnimationFrame(place);
+}
+requestAnimationFrame(place);
+
+btn.addEventListener('pointerdown', e => { e.preventDefault(); try { btn.setPointerCapture(e.pointerId); } catch (_) {} hornOn(); });
+btn.addEventListener('pointerup', hornOff);
+btn.addEventListener('pointercancel', hornOff);
+btn.addEventListener('keydown', e => { if ((e.key === ' ' || e.key === 'Enter') && !e.repeat) { e.preventDefault(); hornOn(); } });
+btn.addEventListener('keyup', e => { if (e.key === ' ' || e.key === 'Enter') hornOff(); });
+document.addEventListener('keydown', e => { if (e.key === ' ' && e.target === document.body && !e.repeat) { e.preventDefault(); hornOn(); } });
+document.addEventListener('keyup', e => { if (e.key === ' ' && e.target === document.body) hornOff(); });
+v.play().catch(() => {});
+}
+</script>
+</body>
+</html>
